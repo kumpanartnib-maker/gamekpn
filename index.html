@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมตีตัวตุ่น แม่ ก กา ห้องเรียนภาษาไทยคุณครูกัมปนาท</title>
+    
+    <!-- Google Fonts: Kanit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome Icons for decoration -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- MediaPipe Hands CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        kanit: ['Kanit', 'sans-serif'],
+                    },
+                    colors: {
+                        wood: {
+                            light: '#D2B48C',
+                            DEFAULT: '#8B4513',
+                            dark: '#5C2D0C',
+                        },
+                        grass: {
+                            light: '#A7F3D0',
+                            DEFAULT: '#10B981',
+                            dark: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            background: linear-gradient(to bottom, #87CEEB, #E0F2FE);
+        }
+
+        /* Responsive fonts using clamp() */
+        .title-clamp {
+            font-size: clamp(2rem, 5vw, 4.5rem);
+        }
+        .text-clamp-lg {
+            font-size: clamp(1.2rem, 2.5vw, 2.2rem);
+        }
+        .text-clamp-md {
+            font-size: clamp(1rem, 2vw, 1.5rem);
+        }
+
+        /* Sky and Sun Background Animations */
+        .cloud-1 {
+            animation: floatCloud 25s linear infinite;
+        }
+        .cloud-2 {
+            animation: floatCloud 35s linear infinite;
+            animation-delay: -10s;
+        }
+        @keyframes floatCloud {
+            0% { transform: translateX(-150px); }
+            100% { transform: translateX(calc(100vw + 150px)); }
+        }
+
+        /* Whack-a-mole specific CSS styling for perspectives */
+        .mole-hole {
+            perspective: 1000px;
+        }
+
+        /* Hammer Swing animation */
+        .hammer-swing {
+            transform-origin: bottom right;
+            animation: swing 0.15s ease-out;
+        }
+        @keyframes swing {
+            0% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.2) rotate(-40deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        /* Mole pop-up animation */
+        .mole-sprite {
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* 3D Wood Text Shadow Effect */
+        .wood-text-3d {
+            color: #FFF;
+            text-shadow: 
+                0 1px 0 #ccc,
+                0 2px 0 #c5c5c5,
+                0 3px 0 #bbb,
+                0 4px 0 #b0b0b0,
+                0 5px 0 #aaa,
+                0 6px 1px rgba(0,0,0,.1),
+                0 0 5px rgba(0,0,0,.1),
+                0 1px 3px rgba(0,0,0,.3),
+                0 3px 5px rgba(0,0,0,.2),
+                0 5px 10px rgba(0,0,0,.25),
+                0 10px 10px rgba(0,0,0,.2),
+                0 20px 20px rgba(0,0,0,.15);
+        }
+
+        /* Rainbow/Bounce Button */
+        .btn-bounce {
+            animation: btnBounce 2s infinite;
+        }
+        @keyframes btnBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-8px) scale(1.05); }
+        }
+
+        /* Floating particles */
+        @keyframes scoreFloat {
+            0% { transform: translateY(0) scale(0.8); opacity: 1; }
+            100% { transform: translateY(-80px) scale(1.3); opacity: 0; }
+        }
+        .floating-score {
+            animation: scoreFloat 0.8s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen m-0 p-0 flex flex-col items-center justify-center">
+
+    <!-- BACKGROUND ANIMATED LAYERS -->
+    <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+        <!-- Sun -->
+        <div class="absolute top-6 right-10 w-24 h-24 bg-yellow-400 rounded-full blur-sm opacity-80 animate-pulse"></div>
+        <!-- Clouds -->
+        <div class="cloud-1 absolute top-12 left-0 text-white opacity-40 text-7xl"><i class="fa-solid fa-cloud"></i></div>
+        <div class="cloud-2 absolute top-28 left-0 text-white opacity-30 text-9xl"><i class="fa-solid fa-cloud"></i></div>
+        <div class="absolute bottom-0 w-full h-1/3 bg-gradient-to-t from-emerald-600 to-emerald-400 border-t-8 border-emerald-500"></div>
+    </div>
+
+    <!-- UI: MAIN CONTAINER (All screens placed on top of each other) -->
+    <div class="relative z-10 w-full max-w-6xl h-full flex flex-col justify-between p-4 box-border">
+
+        <!-- ==================== 1. START SCREEN ==================== -->
+        <div id="start-screen" class="flex-grow flex flex-col justify-center items-center py-6">
+            <!-- 3D Title Sign -->
+            <div class="relative bg-gradient-to-b from-amber-700 to-amber-900 border-8 border-amber-950 rounded-2xl px-10 py-6 text-center max-w-4xl shadow-2xl mb-8 transform hover:scale-105 transition duration-300">
+                <div class="absolute -top-6 -left-6 text-yellow-300 text-5xl animate-bounce"><i class="fa-solid fa-star"></i></div>
+                <div class="absolute -top-6 -right-6 text-yellow-300 text-5xl animate-bounce" style="animation-delay: 0.5s;"><i class="fa-solid fa-star"></i></div>
+                <h1 class="title-clamp font-extrabold tracking-wide wood-text-3d leading-tight">
+                    ตีตัวตุ่น แม่ ก กา
+                </h1>
+                <p class="text-clamp-lg font-bold text-yellow-300 mt-2 filter drop-shadow">
+                    ห้องเรียนภาษาไทยคุณครูกัมปนาท
+                </p>
+            </div>
+
+            <!-- Guidelines and Rules Card -->
+            <div class="bg-white/95 backdrop-blur-sm border-4 border-amber-600 rounded-3xl p-6 shadow-xl max-w-2xl w-full text-center mb-8 relative">
+                <div class="absolute -top-5 left-1/2 transform -translate-x-1/2 bg-amber-600 text-white px-6 py-2 rounded-full font-bold text-lg shadow-md">
+                    <i class="fa-solid fa-book-open mr-2"></i>กติกาและวิธีการเรียนรู้
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+                    <div class="flex flex-col items-center p-3 bg-green-50 rounded-2xl border-2 border-green-200">
+                        <div class="w-12 h-12 rounded-full bg-green-500 text-white flex items-center justify-center font-black text-2xl mb-2 shadow">1</div>
+                        <p class="font-bold text-emerald-800 text-clamp-md">ตีคำ แม่ ก กา</p>
+                        <p class="text-sm text-emerald-600 mt-1">คำที่ไม่มีตัวสะกด<br><strong>(ได้ +10 คะแนน)</strong></p>
+                        <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full mt-2 font-bold">ปลา หมา ตา ขา ปู</span>
+                    </div>
+
+                    <div class="flex flex-col items-center p-3 bg-red-50 rounded-2xl border-2 border-red-200">
+                        <div class="w-12 h-12 rounded-full bg-red-500 text-white flex items-center justify-center font-black text-2xl mb-2 shadow">2</div>
+                        <p class="font-bold text-red-800 text-clamp-md">ห้ามตีคำมีตัวสะกด</p>
+                        <p class="text-sm text-red-600 mt-1">คำที่สะกดด้วยมาตราอื่น<br><strong>(หัก -5 คะแนน)</strong></p>
+                        <span class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full mt-2 font-bold">นก กิน ลม บ้าน แมว</span>
+                    </div>
+
+                    <div class="flex flex-col items-center p-3 bg-blue-50 rounded-2xl border-2 border-blue-200">
+                        <div class="w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center font-black text-2xl mb-2 shadow">3</div>
+                        <p class="font-bold text-blue-800 text-clamp-md">ใช้กล้องจับมือ</p>
+                        <p class="text-sm text-blue-600 mt-1">ยกมือขึ้นหน้ากล้อง<br>ขยับค้อนตีตัวตุ่นใน 60 วินาที</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Button Area -->
+            <div class="flex flex-col items-center gap-4">
+                <!-- Status & Camera permission prompt -->
+                <div id="camera-status" class="bg-amber-100 border border-amber-300 text-amber-800 px-4 py-2 rounded-full font-bold flex items-center gap-2">
+                    <span class="relative flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-yellow-500"></span>
+                    </span>
+                    <span>กรุณาอนุญาตใช้งานกล้องก่อนเริ่มเกม</span>
+                </div>
+                
+                <button id="btn-start" disabled class="btn-bounce bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-clamp-lg px-12 py-5 rounded-full shadow-[0_10px_0_#9a3412] hover:shadow-[0_6px_0_#9a3412] transition-all transform active:translate-y-1 cursor-not-allowed opacity-50 flex items-center gap-3">
+                    <i class="fa-solid fa-gamepad"></i> เริ่มเกมเลย!
+                </button>
+            </div>
+
+            <!-- Cute Mole Decoration -->
+            <div class="absolute bottom-4 left-10 w-24 h-24 hidden md:block">
+                <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-lg">
+                    <ellipse cx="50" cy="85" rx="45" ry="15" fill="#3f2305" opacity="0.6"/>
+                    <path d="M 15 80 Q 15 20 50 20 Q 85 20 85 80 Z" fill="#9f6a42"/>
+                    <ellipse cx="38" cy="45" rx="6" ry="8" fill="black"/>
+                    <ellipse cx="62" cy="45" rx="6" ry="8" fill="black"/>
+                    <ellipse cx="36" cy="43" rx="2" ry="3" fill="white"/>
+                    <ellipse cx="60" cy="43" rx="2" ry="3" fill="white"/>
+                    <ellipse cx="50" cy="55" rx="12" ry="8" fill="#ffb3ba"/>
+                    <polygon points="46,55 54,55 50,61" fill="#c2185b"/>
+                    <rect x="42" y="66" width="16" height="6" rx="2" fill="white"/>
+                    <path d="M 30 72 C 40 75, 60 75, 70 72" stroke="#4a2711" stroke-width="2" fill="none"/>
+                </svg>
+            </div>
+        </div>
+
+
+        <!-- ==================== 2. GAME SCREEN ==================== -->
+        <div id="game-screen" class="hidden flex-grow flex flex-col justify-between">
+            <!-- Game HUD (Top Bar) -->
+            <div class="flex justify-between items-center py-2 px-4 gap-4">
+                <!-- Time Board (Left) -->
+                <div class="relative bg-gradient-to-r from-amber-800 to-amber-950 border-4 border-amber-950 rounded-2xl px-6 py-2 shadow-xl flex items-center gap-3">
+                    <div class="text-3xl text-yellow-400"><i class="fa-solid fa-hourglass-half"></i></div>
+                    <div>
+                        <div class="text-xs font-bold text-amber-200">เวลาที่เหลือ</div>
+                        <div id="timer-display" class="text-4xl font-black text-white">60</div>
+                    </div>
+                </div>
+
+                <!-- Hand Tracking Status Alert -->
+                <div id="hand-missing-alert" class="bg-red-500/90 text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 animate-bounce shadow-xl border-2 border-white text-clamp-md">
+                    <i class="fa-solid fa-hand-spock text-2xl"></i>
+                    <span>⚠️ กรุณายกมือขึ้นให้กล้องเห็น!</span>
+                </div>
+
+                <!-- Score Board (Right) -->
+                <div class="relative bg-gradient-to-r from-amber-800 to-amber-950 border-4 border-amber-950 rounded-2xl px-6 py-2 shadow-xl flex items-center gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-amber-200 text-right">คะแนนรวม</div>
+                        <div id="score-display" class="text-4xl font-black text-green-400 text-right">000</div>
+                    </div>
+                    <div class="text-3xl text-yellow-400"><i class="fa-solid fa-trophy"></i></div>
+                </div>
+            </div>
+
+            <!-- Play Area (Camera Background + Interactive Moles) -->
+            <div class="relative flex-grow grid grid-cols-1 lg:grid-cols-12 gap-4 my-2 min-h-[380px]">
+                
+                <!-- Camera Viewfinder (Left Col in Large Screen) -->
+                <div class="lg:col-span-4 relative bg-slate-900 border-4 border-amber-800 rounded-3xl overflow-hidden shadow-2xl h-52 lg:h-full flex items-center justify-center">
+                    <!-- Mirror video display -->
+                    <video id="webcam" autoplay playsinline muted class="hidden"></video>
+                    <!-- Visual Feed -->
+                    <canvas id="camera-canvas" class="w-full h-full object-cover transform scale-x-[-1]"></canvas>
+                    <div class="absolute top-2 left-2 bg-black/60 px-3 py-1 rounded-full text-xs text-green-400 font-mono flex items-center gap-1">
+                        <span class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span> CAMERA ACTIVE
+                    </div>
+                </div>
+
+                <!-- 3x3 Mole Holes Grid (Right Col in Large Screen) -->
+                <div class="lg:col-span-8 bg-gradient-to-b from-emerald-400 to-emerald-700 border-4 border-amber-800 rounded-3xl p-4 shadow-2xl relative overflow-hidden flex flex-col justify-center">
+                    
+                    <!-- Scoring floating effect container -->
+                    <div id="particles-container" class="absolute inset-0 pointer-events-none z-30"></div>
+
+                    <!-- 3x3 Grid Layout -->
+                    <div class="grid grid-cols-3 grid-rows-3 gap-y-6 gap-x-4 h-full max-w-[650px] mx-auto w-full items-center justify-items-center relative z-10">
+                        <!-- 9 Holes will be mapped here programmatically for easier logic control -->
+                        <div class="mole-hole relative w-full aspect-video flex flex-col items-center justify-end" data-index="0">
+                            <!-- Hole Shadow -->
+                            <div class="absolute bottom-0 w-11/12 h-6 bg-amber-950/80 rounded-full border-t-2 border-amber-950 z-0"></div>
+                            <!-- Mole Wrapper -->
+                            <div class="mole-sprite absolute bottom-0 transform translate-y-full w-4/5 h-full z-10 pointer-events-none">
+                                <div class="mole-graphics relative w-full h-full"></div>
+                            </div>
+                        </div>
+                        <div class="mole-hole relative w-full aspect-video flex flex-col items-center justify-end" data-index="1">
+                            <div class="absolute bottom-0 w-11/12 h-6 bg-amber-950/80 rounded-full border-t-2 border-amber-950 z-0"></div>
+                            <div class="mole-sprite absolute bottom-0 transform translate-y-full w-4/5 h-full z-10 pointer-events-none">
+                                <div class="mole-graphics relative w-full h-full"></div>
+                            </div>
+                        </div>
+                        <div class="mole-hole relative w-full aspect-video flex flex-col items-center justify-end" data-index="2">
+                            <div class="absolute bottom-0 w-11/12 h-6 bg-amber-950/80 rounded-full border-t-2 border-amber-950 z-0"></div>
+                            <div class="mole-sprite absolute bottom-0 transform translate-y-full w-4/5 h-full z-10 pointer-events-none">
+                                <div class="mole-graphics relative w-full h-full"></div>
+                            </div>
+                        </div>
+                        <div class="mole-hole relative w-full aspect-video flex flex-col items-center justify-end" data-index="3">
+                            <div class="absolute bottom-0 w-11/12 h-6 bg-amber-950/80 rounded-full border-t-2 border-amber-950 z-0"></div>
+                            <div class="mole-sprite absolute bottom-0 transform translate-y-full w-4/5 h-full z-10 pointer-events-none">
+                                <div class="mole-graphics relative w-full h-full"></div>
+                            </div>
+                        </div>
+                        <div class="mole-hole relative w-full aspect-video flex flex-col items-center justify-end" data-index="4">
+                            <div class="absolute bottom-0 w-11/12 h-6 bg-amber-950/80 rounded-full border-t-2 border-amber-950 z-0"></div>
+                            <div class="mole-sprite absolute bottom-0 transform translate-y-full w-4/5 h-full z-10 pointer-events-none">
+                                <div class="mole-graphics relative w-full h-full"></div>
+                            </div>
+                        </div>
+                        <div class="mole-hole relative w-full aspect-video flex flex-col items-center justify-end" data-index="5">
+                            <div class="absolute bottom-0 w-11/12 h-6 bg-amber-950/80 rounded-full border-t-2 border-amber-950 z-0"></div>
+                            <div class="mole-sprite absolute bottom-0 transform translate-y-full w-4/5 h-full z-10 pointer-events-none">
+                                <div class="mole-graphics relative w-full h-full"></div>
+                            </div>
+                        </div>
+                        <div class="mole-hole relative w-full aspect-video flex flex-col items-center justify-end" data-index="6">
+                            <div class="absolute bottom-0 w-11/12 h-6 bg-amber-950/80 rounded-full border-t-2 border-amber-950 z-0"></div>
+                            <div class="mole-sprite absolute bottom-0 transform translate-y-full w-4/5 h-full z-10 pointer-events-none">
+                                <div class="mole-graphics relative w-full h-full"></div>
+                            </div>
+                        </div>
+                        <div class="mole-hole relative w-full aspect-video flex flex-col items-center justify-end" data-index="7">
+                            <div class="absolute bottom-0 w-11/12 h-6 bg-amber-950/80 rounded-full border-t-2 border-amber-950 z-0"></div>
+                            <div class="mole-sprite absolute bottom-0 transform translate-y-full w-4/5 h-full z-10 pointer-events-none">
+                                <div class="mole-graphics relative w-full h-full"></div>
+                            </div>
+                        </div>
+                        <div class="mole-hole relative w-full aspect-video flex flex-col items-center justify-end" data-index="8">
+                            <div class="absolute bottom-0 w-11/12 h-6 bg-amber-950/80 rounded-full border-t-2 border-amber-950 z-0"></div>
+                            <div class="mole-sprite absolute bottom-0 transform translate-y-full w-4/5 h-full z-10 pointer-events-none">
+                                <div class="mole-graphics relative w-full h-full"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grass Decoration elements inside play zone -->
+                    <div class="absolute bottom-0 left-0 right-0 h-4 bg-emerald-800/40 pointer-events-none z-20 flex justify-around">
+                        <i class="fa-solid fa-seedling text-emerald-300 text-lg opacity-40"></i>
+                        <i class="fa-solid fa-leaf text-emerald-300 text-lg opacity-40"></i>
+                        <i class="fa-solid fa-seedling text-emerald-300 text-lg opacity-40"></i>
+                        <i class="fa-solid fa-leaf text-emerald-300 text-lg opacity-40"></i>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- ==================== 3. GAME OVER SCREEN ==================== -->
+        <div id="game-over-screen" class="hidden flex-grow flex flex-col justify-center items-center py-6">
+            <div class="bg-white/95 border-8 border-amber-600 rounded-3xl p-8 shadow-2xl max-w-xl w-full text-center relative transform scale-100 transition-transform">
+                <!-- Ribbon Header -->
+                <div class="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-10 py-3 rounded-2xl font-black text-3xl shadow-lg border-4 border-white tracking-wider">
+                    หมดเวลา!
+                </div>
+
+                <!-- Trophy Graphic -->
+                <div class="text-yellow-400 text-8xl my-6 animate-bounce">
+                    <i class="fa-solid fa-trophy drop-shadow-md"></i>
+                </div>
+
+                <!-- Teacher Feedback -->
+                <div id="teacher-feedback-box" class="bg-amber-50 rounded-2xl p-4 border border-amber-200 mb-6">
+                    <p class="text-amber-800 font-bold text-sm">ข้อความจากคุณครูกัมปนาท 👨‍🏫</p>
+                    <p id="teacher-quote" class="text-slate-700 text-xl font-medium mt-1">"เก่งมากๆ เลยครับนักเรียนทุกคน!"</p>
+                </div>
+
+                <!-- Score statistics -->
+                <div class="grid grid-cols-3 gap-4 mb-8">
+                    <div class="bg-emerald-50 rounded-2xl p-3 border-2 border-emerald-300">
+                        <p class="text-xs text-emerald-700 font-bold">ตีถูก (แม่ ก กา)</p>
+                        <p id="stats-correct" class="text-3xl font-black text-emerald-600">0</p>
+                    </div>
+                    <div class="bg-red-50 rounded-2xl p-3 border-2 border-red-300">
+                        <p class="text-xs text-red-700 font-bold">ตีผิด (มีตัวสะกด)</p>
+                        <p id="stats-incorrect" class="text-3xl font-black text-red-600">0</p>
+                    </div>
+                    <div class="bg-amber-100 rounded-2xl p-3 border-2 border-amber-400">
+                        <p class="text-xs text-amber-800 font-bold">คะแนนสุทธิ</p>
+                        <p id="stats-final-score" class="text-3xl font-black text-amber-700">0</p>
+                    </div>
+                </div>
+
+                <!-- Play again button -->
+                <button id="btn-restart" class="btn-bounce bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-extrabold text-clamp-lg px-12 py-4 rounded-full shadow-[0_8px_0_#047857] hover:shadow-[0_4px_0_#047857] transition-all transform active:translate-y-1 flex items-center justify-center gap-3 w-full">
+                    <i class="fa-solid fa-rotate-left"></i> เล่นอีกครั้ง
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer credit -->
+        <footer class="relative z-10 text-center py-2 text-slate-600 font-medium text-xs bg-white/40 backdrop-blur-sm rounded-full max-w-fit mx-auto px-4 shadow-sm border border-white/60">
+            <i class="fa-solid fa-graduation-cap"></i> สื่อการสอนห้องเรียนภาษาไทยคุณครูกัมปนาท | พัฒนาด้วยความรักเพื่อนักเรียนไทยทุกคน ❤️
+        </footer>
+
+    </div>
+
+    <!-- AUDIO NOTIFICATION TOAST -->
+    <div id="toast-notify" class="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 bg-black/80 text-white px-4 py-2 rounded-full text-xs font-bold pointer-events-none transition-opacity duration-300 opacity-0"></div>
+
+    <!-- SCRIPT LOGIC -->
+    <script>
+        // --- 1. GAME DATA & WORDS CONFIGURATION ---
+        const WORDS_MAE_KO_KA = [
+            'ปลา', 'หมา', 'ตา', 'ขา', 'ปู', 'งู', 'หู', 'มือ', 'เสือ', 'เรือ', 
+            'ไก่', 'นา', 'ดี', 'สี', 'ผี', 'ชา', 'กระทะ', 'มะระ', 'กะปิ', 'ใจ'
+        ];
+
+        const WORDS_HAS_SPELLING = [
+            'เดือน', 'นก', 'ปาก', 'กิน', 'ลม', 'ฝน', 'คน', 'บ้าน', 'นอน', 'จาน', 
+            'แมว', 'ช้าง', 'ลิง', 'เป็ด', 'แก้ว', 'ส้ม', 'ดิน', 'เรียน', 'ครู', 'กวาง'
+        ];
+
+        // --- 2. GAME STATE ---
+        let gameState = {
+            score: 0,
+            timeLeft: 60,
+            isPlaying: false,
+            correctHits: 0,
+            incorrectHits: 0,
+            timerInterval: null,
+            spawnTimeout: null,
+            activeMoles: Array(9).fill(null), // Holds { word: string, isKoKa: boolean, timerId: timeoutRef } or null
+            molesSpawnFrequency: 1800, // starting delay in milliseconds
+            handsDetected: false,
+            pointers: {} // Track index-finger positions to represent hammers { handLabel: { x, y } }
+        };
+
+        // --- 3. AUDIO SYNTHESIZER (WEB AUDIO API) ---
+        // Generates arcade sound effects on-the-fly (No need for external sound files)
+        const AudioFX = {
+            ctx: null,
+            
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+
+            playSpawn() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(400, now + 0.15);
+
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.15);
+            },
+
+            playHitCorrect() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                osc.frequency.setValueAtTime(880, now + 0.16); // A5
+
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.3);
+            },
+
+            playHitIncorrect() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.25);
+
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.25);
+            },
+
+            playTimeTick() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1000, now);
+
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.05);
+            },
+
+            playGameOver() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(587.33, now); // D5
+                osc.frequency.setValueAtTime(440, now + 0.15); // A4
+                osc.frequency.setValueAtTime(349.23, now + 0.3); // F4
+                osc.frequency.exponentialRampToValueAtTime(261.63, now + 0.6); // C4
+
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.6);
+            }
+        };
+
+        // --- 4. GRAPHICS GENERATORS (SVG BASED) ---
+        // This generates dynamic high quality SVGs of moles rather than loading external URLs
+        function getMoleSVG(word, isKoKa) {
+            // Pick coloring based on word type
+            const textBgColor = isKoKa ? 'bg-green-500 border-green-600 text-white' : 'bg-red-500 border-red-600 text-white';
+            return `
+                <div class="relative w-full h-full flex flex-col justify-end items-center">
+                    
+                    <!-- Word Sign Post -->
+                    <div class="absolute -top-12 z-20 flex flex-col items-center min-w-[120px] max-w-full">
+                        <div class="px-4 py-1.5 rounded-full border-4 text-clamp-md font-extrabold text-center shadow-lg truncate ${textBgColor}">
+                            ${word}
+                        </div>
+                        <div class="w-3 h-4 bg-amber-800 border-x-2 border-amber-950"></div>
+                    </div>
+
+                    <!-- Mole Body SVG -->
+                    <svg viewBox="0 0 100 100" class="w-full h-auto drop-shadow-md">
+                        <!-- Mole Head & Body -->
+                        <path d="M 15 85 Q 15 15 50 15 Q 85 15 85 85 Z" fill="#9f6a42"/>
+                        
+                        <!-- Eyes -->
+                        <ellipse cx="38" cy="40" rx="6" ry="8" fill="black"/>
+                        <ellipse cx="62" cy="40" rx="6" ry="8" fill="black"/>
+                        <ellipse cx="36" cy="38" rx="2" ry="3" fill="white"/>
+                        <ellipse cx="60" cy="38" rx="2" ry="3" fill="white"/>
+                        
+                        <!-- Pink Cheeks -->
+                        <ellipse cx="25" cy="52" rx="6" ry="4" fill="#ffb3ba" opacity="0.6"/>
+                        <ellipse cx="75" cy="52" rx="6" ry="4" fill="#ffb3ba" opacity="0.6"/>
+
+                        <!-- Snout & Nose -->
+                        <ellipse cx="50" cy="50" rx="10" ry="7" fill="#ffb3ba"/>
+                        <polygon points="46,49 54,49 50,55" fill="#c2185b"/>
+                        
+                        <!-- Paws -->
+                        <ellipse cx="22" cy="78" rx="7" ry="5" fill="#eac086"/>
+                        <ellipse cx="78" cy="78" rx="7" ry="5" fill="#eac086"/>
+
+                        <!-- Big Teeth -->
+                        <rect x="44" y="57" width="6" height="6" rx="1" fill="white"/>
+                        <rect x="50" y="57" width="6" height="6" rx="1" fill="white"/>
+                        
+                        <!-- Whisker details -->
+                        <path d="M 35 50 L 20 48" stroke="#4a2711" stroke-width="1.5"/>
+                        <path d="M 35 53 L 18 53" stroke="#4a2711" stroke-width="1.5"/>
+                        <path d="M 65 50 L 80 48" stroke="#4a2711" stroke-width="1.5"/>
+                        <path d="M 65 53 L 82 53" stroke="#4a2711" stroke-width="1.5"/>
+                    </svg>
+                </div>
+            `;
+        }
+
+        // Hammer Drawing for canvas feedback (where user coordinates point)
+        function drawHammer(ctx, x, y, angle = 0) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+
+            // Handle
+            ctx.fillStyle = '#8B4513';
+            ctx.strokeStyle = '#5C2D0C';
+            ctx.lineWidth = 2;
+            ctx.fillRect(-6, 0, 12, 60);
+            ctx.strokeRect(-6, 0, 12, 60);
+
+            // Handle wrap grip
+            ctx.fillStyle = '#FFD700';
+            ctx.fillRect(-6, 40, 12, 20);
+
+            // Hammer Head
+            ctx.fillStyle = '#808080';
+            ctx.strokeStyle = '#333333';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-35, -25, 70, 30, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Metallic Accent
+            ctx.fillStyle = '#C0C0C0';
+            ctx.fillRect(-30, -20, 15, 20);
+
+            ctx.restore();
+        }
+
+
+        // --- 5. DOM ELEMENTS SETUP ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        
+        const btnStart = document.getElementById('btn-start');
+        const btnRestart = document.getElementById('btn-restart');
+        
+        const timerDisplay = document.getElementById('timer-display');
+        const scoreDisplay = document.getElementById('score-display');
+        const handMissingAlert = document.getElementById('hand-missing-alert');
+        
+        const statsCorrect = document.getElementById('stats-correct');
+        const statsIncorrect = document.getElementById('stats-incorrect');
+        const statsFinalScore = document.getElementById('stats-final-score');
+        const teacherQuote = document.getElementById('teacher-quote');
+
+        const webcamEl = document.getElementById('webcam');
+        const cameraCanvas = document.getElementById('camera-canvas');
+        const canvasCtx = cameraCanvas.getContext('2d');
+        const cameraStatus = document.getElementById('camera-status');
+        const particlesContainer = document.getElementById('particles-container');
+
+
+        // --- 6. MEDIAPIPE HANDS SETUP ---
+        // Low complexity & 640x480 resolution as requested for smooth processing on cheap school setups
+        const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 0,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        hands.onResults((results) => {
+            // Draw original flipped frame on camera view canvas
+            canvasCtx.clearRect(0, 0, cameraCanvas.width, cameraCanvas.height);
+            canvasCtx.drawImage(results.image, 0, 0, cameraCanvas.width, cameraCanvas.height);
+
+            // Reset tracked pointers for current frame
+            gameState.pointers = {};
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                gameState.handsDetected = true;
+                handMissingAlert.classList.add('hidden');
+
+                results.multiHandLandmarks.forEach((landmarks, index) => {
+                    // Landmark index 8 is TIP of index finger. Let's trace it!
+                    const indexTip = landmarks[8];
+                    
+                    // Transform to mirror canvas pixels coordinates (0 to width/height)
+                    const x = indexTip.x * cameraCanvas.width;
+                    const y = indexTip.y * cameraCanvas.height;
+
+                    // Keep track of pointer positions to drive the hammer hit logic
+                    const handLabel = results.multiHandedness[index].label; // Left or Right
+                    gameState.pointers[handLabel] = { x, y };
+
+                    // Drawing custom Hammer on fingertip
+                    // Simple logic to swing hammer on alternate intervals or dynamically
+                    const isSwinging = (Date.now() % 400 < 150); 
+                    const angle = isSwinging ? -0.4 : 0;
+                    drawHammer(canvasCtx, x, y, angle);
+
+                    // If currently playing, evaluate collisions with Mole Holes
+                    if (gameState.isPlaying) {
+                        evaluateHit(x, y, handLabel);
+                    }
+                });
+            } else {
+                gameState.handsDetected = false;
+                // Only show alert while playing
+                if (gameState.isPlaying) {
+                    handMissingAlert.classList.remove('hidden');
+                }
+            }
+        });
+
+        // Setup the webcam stream
+        const camera = new Camera(webcamEl, {
+            onFrame: async () => {
+                await hands.send({ image: webcamEl });
+            },
+            width: 640,
+            height: 480
+        });
+
+        // Start camera feed on mount
+        camera.start()
+            .then(() => {
+                cameraStatus.innerHTML = `<i class="fa-solid fa-circle-check text-green-500 text-lg"></i> <span class="text-green-800">กล้องของคุณพร้อมใช้งานแล้ว!</span>`;
+                cameraStatus.classList.remove('bg-amber-100', 'border-amber-300', 'text-amber-800');
+                cameraStatus.classList.add('bg-green-100', 'border-green-300', 'text-green-800');
+                
+                btnStart.removeAttribute('disabled');
+                btnStart.classList.remove('opacity-50', 'cursor-not-allowed');
+                // Ensure correct resolution on canvas for matching coordinates mapping
+                cameraCanvas.width = 640;
+                cameraCanvas.height = 480;
+            })
+            .catch(err => {
+                console.error("Camera Init Error:", err);
+                cameraStatus.innerHTML = `<i class="fa-solid fa-circle-exclamation text-red-500 text-lg"></i> <span class="text-red-800">ไม่สามารถเข้าถึงกล้องได้ กรุณาตรวจเช็คสิทธิ์กล้อง</span>`;
+                cameraStatus.classList.remove('bg-amber-100', 'border-amber-300', 'text-amber-800');
+                cameraStatus.classList.add('bg-red-100', 'border-red-300', 'text-red-800');
+            });
+
+
+        // --- 7. COLLISION & HIT LOGIC ---
+        // Maps Camera Coordinates (640x480 Mirror flipped) to HTML Holes Grid positions
+        function evaluateHit(camX, camY, handLabel) {
+            // Because camera coordinates are mirrored internally, to play easily, 
+            // the player moves hand to physical LEFT which is left in mirrored canvas (already aligned physically).
+            // Normalizing coordinates (0 to 1) relative to camera canvas
+            const normX = camX / cameraCanvas.width;
+            const normY = camY / cameraCanvas.height;
+
+            // Get game container dimension details
+            const gridContainer = document.querySelector('.grid-cols-3');
+            const gridRect = gridContainer.getBoundingClientRect();
+
+            // Calculate actual hit coordinates relative to browser viewport
+            const targetX = gridRect.left + (normX * gridRect.width);
+            const targetY = gridRect.top + (normY * gridRect.height);
+
+            // Fetch all mole elements and find overlap
+            const holes = document.querySelectorAll('.mole-hole');
+            holes.forEach((hole, index) => {
+                const moleData = gameState.activeMoles[index];
+                if (!moleData) return; // No mole spawned in this hole
+
+                const holeRect = hole.getBoundingClientRect();
+                
+                // Generous bounding box detection for younger kids
+                const bufferX = holeRect.width * 0.2;
+                const bufferY = holeRect.height * 0.2;
+
+                const withinX = targetX >= (holeRect.left - bufferX) && targetX <= (holeRect.right + bufferX);
+                const withinY = targetY >= (holeRect.top - bufferY) && targetY <= (holeRect.bottom + bufferY);
+
+                if (withinX && withinY) {
+                    whackMole(index, hole, moleData);
+                }
+            });
+        }
+
+        // Whacking a single mole
+        function whackMole(index, holeElement, moleData) {
+            // Cancel further processing on this active mole
+            clearTimeout(moleData.timerId);
+            gameState.activeMoles[index] = null;
+
+            const moleSprite = holeElement.querySelector('.mole-sprite');
+            
+            // Swing effect on UI
+            const moleGraphics = holeElement.querySelector('.mole-graphics');
+            moleGraphics.classList.add('hammer-swing');
+            setTimeout(() => {
+                moleGraphics.classList.remove('hammer-swing');
+            }, 150);
+
+            // Whacked! force down
+            moleSprite.style.transform = 'translateY(100%)';
+
+            // Show scoring overlay & Adjust stats
+            const rect = holeElement.getBoundingClientRect();
+            const gridRect = document.getElementById('particles-container').getBoundingClientRect();
+            const x = rect.left - gridRect.left + (rect.width / 2);
+            const y = rect.top - gridRect.top;
+
+            if (moleData.isKoKa) {
+                // Correct
+                gameState.score += 10;
+                gameState.correctHits++;
+                AudioFX.playHitCorrect();
+                spawnFloatingText(`+10`, x, y, 'text-green-400 font-extrabold text-3xl');
+            } else {
+                // Mistake
+                gameState.score = Math.max(0, gameState.score - 5);
+                gameState.incorrectHits++;
+                AudioFX.playHitIncorrect();
+                spawnFloatingText(`-5`, x, y, 'text-red-500 font-extrabold text-3xl');
+            }
+
+            updateDisplays();
+        }
+
+        // Display floating text indicator on hits
+        function spawnFloatingText(text, x, y, classes) {
+            const el = document.createElement('div');
+            el.className = `absolute floating-score pointer-events-none drop-shadow-lg z-30 ${classes}`;
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.style.transform = 'translate(-50%, -50%)';
+            el.innerText = text;
+
+            particlesContainer.appendChild(el);
+            setTimeout(() => {
+                el.remove();
+            }, 800);
+        }
+
+        function updateDisplays() {
+            scoreDisplay.innerText = String(gameState.score).padStart(3, '0');
+            timerDisplay.innerText = gameState.timeLeft;
+        }
+
+
+        // --- 8. GAME LOOP & POPUP LOGIC ---
+        function startGame() {
+            AudioFX.init();
+            
+            // Switch Screens
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+
+            // Reset States
+            gameState.score = 0;
+            gameState.timeLeft = 60;
+            gameState.isPlaying = true;
+            gameState.correctHits = 0;
+            gameState.incorrectHits = 0;
+            gameState.molesSpawnFrequency = 1800;
+            gameState.activeMoles = Array(9).fill(null);
+
+            // Reset UI displays
+            updateDisplays();
+            timerDisplay.classList.remove('text-red-500', 'animate-pulse');
+
+            // Close existing moles just in case
+            document.querySelectorAll('.mole-sprite').forEach(el => {
+                el.style.transform = 'translateY(100%)';
+                el.querySelector('.mole-graphics').innerHTML = '';
+            });
+
+            // Start timer
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeLeft--;
+                updateDisplays();
+
+                // High stakes sound effect
+                if (gameState.timeLeft <= 10) {
+                    AudioFX.playTimeTick();
+                    timerDisplay.classList.add('text-red-500', 'animate-pulse');
+                }
+
+                if (gameState.timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+
+            // Begin dynamic mole generator
+            moleSpawner();
+        }
+
+        function moleSpawner() {
+            if (!gameState.isPlaying) return;
+
+            // Spawning rate becomes shorter as game speeds up
+            const elapsed = 60 - gameState.timeLeft;
+            gameState.molesSpawnFrequency = Math.max(800, 1800 - (elapsed * 20));
+
+            // Select an available empty hole
+            const emptyIndices = [];
+            gameState.activeMoles.forEach((val, idx) => {
+                if (val === null) emptyIndices.push(idx);
+            });
+
+            if (emptyIndices.length > 0) {
+                const spawnCount = Math.random() > 0.7 ? 2 : 1; // Sometimes double spawn
+                
+                for (let i = 0; i < Math.min(spawnCount, emptyIndices.length); i++) {
+                    const randomEmptyIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+                    
+                    // Remove chosen empty hole index from selection pool
+                    const poolIdx = emptyIndices.indexOf(randomEmptyIdx);
+                    if (poolIdx > -1) emptyIndices.splice(poolIdx, 1);
+
+                    spawnMole(randomEmptyIdx);
+                }
+            }
+
+            // Queue up next spawn cycle
+            gameState.spawnTimeout = setTimeout(moleSpawner, gameState.molesSpawnFrequency);
+        }
+
+        function spawnMole(index) {
+            // Determine word category: 55% chance is Ko Ka, otherwise has spelling
+            const isKoKa = Math.random() < 0.55;
+            const word = isKoKa 
+                ? WORDS_MAE_KO_KA[Math.floor(Math.random() * WORDS_MAE_KO_KA.length)]
+                : WORDS_HAS_SPELLING[Math.floor(Math.random() * WORDS_HAS_SPELLING.length)];
+
+            // Play popup effect sound
+            AudioFX.playSpawn();
+
+            const holeEl = document.querySelector(`.mole-hole[data-index="${index}"]`);
+            const moleSprite = holeEl.querySelector('.mole-sprite');
+            const moleGraphics = holeEl.querySelector('.mole-graphics');
+
+            // Render SVG mole with appropriate word tag inside the hole container
+            moleGraphics.innerHTML = getMoleSVG(word, isKoKa);
+
+            // Push up mole (translateY 0%)
+            moleSprite.style.transform = 'translateY(0%)';
+
+            // Active duration depends on elapsed time (stays active between 1 to 1.8s)
+            const elapsed = 60 - gameState.timeLeft;
+            const stayActiveDuration = Math.max(1000, 1800 - (elapsed * 15));
+
+            const timerId = setTimeout(() => {
+                // If not whacked, retreat mole down
+                moleSprite.style.transform = 'translateY(100%)';
+                // Wait briefly for CSS transition then cleanup state
+                setTimeout(() => {
+                    if (gameState.activeMoles[index] && gameState.activeMoles[index].timerId === timerId) {
+                        gameState.activeMoles[index] = null;
+                    }
+                }, 200);
+            }, stayActiveDuration);
+
+            // Track state details
+            gameState.activeMoles[index] = { word, isKoKa, timerId };
+        }
+
+        function endGame() {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+            clearTimeout(gameState.spawnTimeout);
+
+            AudioFX.playGameOver();
+
+            // Clear all timeout events left for active moles
+            gameState.activeMoles.forEach(mole => {
+                if (mole) clearTimeout(mole.timerId);
+            });
+
+            // Transition elements to Game Over view
+            gameScreen.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+
+            // Fill final scoreboard numbers
+            statsCorrect.innerText = gameState.correctHits;
+            statsIncorrect.innerText = gameState.incorrectHits;
+            statsFinalScore.innerText = gameState.score;
+
+            // Generate customized speech from the master
+            let speech = "";
+            if (gameState.score >= 150) {
+                speech = "ยอดเยี่ยมมากครับ! มีความเข้าใจมาตราแม่ ก กา อย่างถ่องแท้เลย ได้คะแนนระดับเหรียญทองเกียรติยศสูงสุด!";
+            } else if (gameState.score >= 80) {
+                speech = "เก่งมากเลยครับ! ตอบได้ถูกต้องเป็นส่วนใหญ่ หมั่นฝึกฝนแยกตัวสะกดบ่อยๆ อีกนิดจะไร้เทียมทานเลยนะ!";
+            } else if (gameState.score >= 30) {
+                speech = "ทำได้ดีแล้วครับครูชื่นชม! มาทบทวนคำสะกดที่ไม่มีตัวสะกดด้วยกันอีกครั้ง แล้วมาลองเอาชนะสถิติตัวเองกันใหม่นะ!";
+            } else {
+                speech = "ไม่เป็นไรเลยนะตัวเล็ก! เป็นการเริ่มต้นที่ดี มาร่วมกิจกรรมทบทวนความรู้กับคุณครูกัมปนาท แล้วกลับมาทุบใหม่นะ!";
+            }
+            teacherQuote.innerText = `"${speech}"`;
+        }
+
+
+        // --- 9. ACTION BINDINGS ---
+        btnStart.addEventListener('click', startGame);
+        btnRestart.addEventListener('click', startGame);
+
+        // Simple Toast helper for Web Audio API interaction initiation (Chrome safety rules)
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notify');
+            toast.innerText = msg;
+            toast.style.opacity = 1;
+            setTimeout(() => {
+                toast.style.opacity = 0;
+            }, 2500);
+        }
+
+        // Initialize user sound gesture unlock
+        document.body.addEventListener('click', () => {
+            AudioFX.init();
+        }, { once: true });
+
+    </script>
+</body>
+</html>
